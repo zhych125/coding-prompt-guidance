@@ -1,0 +1,406 @@
+# EARS Requirements Schema Definition
+# This schema defines the structure for EARS requirements YAML files
+
+$schema: http://json-schema.org/draft-07/schema#
+title: EARS Requirements Document Schema
+type: object
+required:
+  - document_metadata
+  - requirements
+
+properties:
+  document_metadata:
+    type: object
+    required:
+      - version
+      - created_date
+      - last_modified
+      - project
+      - authors
+    properties:
+      version:
+        type: string
+        pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+        description: Semantic version of the requirements document
+        example: "1.0.0"
+      
+      created_date:
+        type: string
+        format: date
+        description: Initial creation date
+        example: "2024-01-15"
+      
+      last_modified:
+        type: string
+        format: date-time
+        description: Last modification timestamp
+        example: "2024-01-20T10:30:00Z"
+      
+      project:
+        type: object
+        required:
+          - name
+          - code
+        properties:
+          name:
+            type: string
+            description: Project name
+            example: "Customer Portal"
+          code:
+            type: string
+            pattern: '^[A-Z][A-Z0-9-]+$'
+            description: Project code/identifier
+            example: "CUST-PORTAL"
+          description:
+            type: string
+            description: Brief project description
+      
+      authors:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          required:
+            - name
+            - role
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+              format: email
+            role:
+              type: string
+              enum: [analyst, architect, developer, reviewer, approver]
+      
+      approval:
+        type: object
+        properties:
+          status:
+            type: string
+            enum: [draft, review, approved, baselined]
+          approved_by:
+            type: string
+          approval_date:
+            type: string
+            format: date
+      
+      glossary_reference:
+        type: string
+        description: Path to glossary file
+        example: "./GLOSSARY.md"
+
+  requirements:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required:
+        - id
+        - ears_statement
+        - type
+        - priority
+        - status
+      properties:
+        id:
+          type: string
+          pattern: '^REQ-[A-Z]+-[A-Z]+-[0-9]{3,}$'
+          description: Unique requirement identifier
+          example: "REQ-FUNC-AUTH-001"
+        
+        ears_statement:
+          type: string
+          minLength: 10
+          description: The EARS formatted requirement statement
+          example: "WHEN user clicks login, the system shall authenticate credentials"
+        
+        original_text:
+          type: string
+          description: Original natural language requirement before EARS conversion
+        
+        type:
+          type: string
+          enum: [functional, non-functional, performance, security, usability, interface, data, regulatory]
+          description: Requirement type classification
+        
+        category:
+          type: string
+          description: Functional area or component
+          example: "authentication"
+        
+        pattern:
+          type: string
+          enum: [ubiquitous, event-driven, unwanted-behavior, state-driven, optional-feature, complex]
+          description: EARS pattern type used
+        
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+          description: Priority level (P0=Critical, P1=High, P2=Medium, P3=Low)
+        
+        status:
+          type: string
+          enum: [draft, review, approved, implemented, verified, deployed, deprecated]
+          description: Current requirement status
+        
+        rationale:
+          type: string
+          description: Business justification for the requirement
+        
+        dependencies:
+          type: array
+          items:
+            type: string
+            pattern: '^REQ-[A-Z]+-[A-Z]+-[0-9]{3,}$'
+          description: List of requirement IDs this depends on
+        
+        conflicts_with:
+          type: array
+          items:
+            type: string
+            pattern: '^REQ-[A-Z]+-[A-Z]+-[0-9]{3,}$'
+          description: List of requirement IDs that conflict with this
+        
+        acceptance_criteria:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+              - criterion
+              - testable
+            properties:
+              criterion:
+                type: string
+                description: Specific testable condition
+              testable:
+                type: boolean
+                description: Whether this can be automatically tested
+              test_method:
+                type: string
+                enum: [unit, integration, system, acceptance, manual]
+        
+        non_functional_attributes:
+          type: object
+          properties:
+            performance:
+              type: object
+              properties:
+                response_time:
+                  type: string
+                  pattern: '^[0-9]+\s*(ms|s|min)$'
+                  example: "200ms"
+                throughput:
+                  type: string
+                  example: "1000 requests/second"
+                concurrent_users:
+                  type: integer
+                  minimum: 1
+            
+            availability:
+              type: object
+              properties:
+                uptime_percentage:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                  example: 99.9
+                maintenance_window:
+                  type: string
+                  example: "Sunday 2-4 AM"
+            
+            security:
+              type: object
+              properties:
+                authentication_required:
+                  type: boolean
+                authorization_level:
+                  type: string
+                  enum: [public, authenticated, role-based, admin]
+                encryption:
+                  type: string
+                  enum: [none, TLS, AES-256, end-to-end]
+                compliance:
+                  type: array
+                  items:
+                    type: string
+                    example: ["GDPR", "HIPAA", "PCI-DSS"]
+        
+        glossary_terms:
+          type: array
+          items:
+            type: string
+          description: Terms from glossary used in this requirement
+        
+        assumptions:
+          type: array
+          items:
+            type: string
+          description: Assumptions made for this requirement
+        
+        risks:
+          type: array
+          items:
+            type: object
+            properties:
+              description:
+                type: string
+              probability:
+                type: string
+                enum: [low, medium, high]
+              impact:
+                type: string
+                enum: [low, medium, high]
+              mitigation:
+                type: string
+        
+        traceability:
+          type: object
+          properties:
+            source_documents:
+              type: array
+              items:
+                type: string
+              description: Source documents/tickets/requests
+            
+            design_refs:
+              type: array
+              items:
+                type: string
+                pattern: '^DES-[A-Z]+-[0-9]{3,}$'
+              description: Design document references
+            
+            task_refs:
+              type: array
+              items:
+                type: string
+              description: Task/ticket references
+            
+            test_refs:
+              type: array
+              items:
+                type: string
+                pattern: '^TC-.*$'
+              description: Test case references
+            
+            code_refs:
+              type: array
+              items:
+                type: object
+                properties:
+                  file:
+                    type: string
+                  line_start:
+                    type: integer
+                  line_end:
+                    type: integer
+                  function:
+                    type: string
+                  commit:
+                    type: string
+        
+        change_history:
+          type: array
+          items:
+            type: object
+            required:
+              - version
+              - date
+              - author
+              - change_type
+            properties:
+              version:
+                type: string
+              date:
+                type: string
+                format: date
+              author:
+                type: string
+              change_type:
+                type: string
+                enum: [created, modified, reviewed, approved, deprecated]
+              description:
+                type: string
+              old_value:
+                type: string
+              new_value:
+                type: string
+        
+        notes:
+          type: string
+          description: Additional notes or clarifications
+
+# Example Usage
+example:
+  document_metadata:
+    version: "1.0.0"
+    created_date: "2024-01-15"
+    last_modified: "2024-01-20T10:30:00Z"
+    project:
+      name: "Customer Portal"
+      code: "CUST-PORTAL"
+      description: "Web portal for customer self-service"
+    authors:
+      - name: "John Doe"
+        email: "john.doe@company.com"
+        role: "analyst"
+    approval:
+      status: "approved"
+      approved_by: "Jane Smith"
+      approval_date: "2024-01-21"
+    glossary_reference: "./GLOSSARY.md"
+  
+  requirements:
+    - id: "REQ-FUNC-AUTH-001"
+      ears_statement: "WHEN user submits login credentials, the system shall authenticate the user within 2 seconds"
+      original_text: "Users need to be able to log into the system quickly"
+      type: "functional"
+      category: "authentication"
+      pattern: "event-driven"
+      priority: "P0"
+      status: "approved"
+      rationale: "Secure access control is critical for protecting customer data"
+      dependencies: []
+      acceptance_criteria:
+        - criterion: "Valid credentials result in successful login"
+          testable: true
+          test_method: "integration"
+        - criterion: "Invalid credentials show error message"
+          testable: true
+          test_method: "integration"
+        - criterion: "Response time is under 2 seconds"
+          testable: true
+          test_method: "performance"
+      non_functional_attributes:
+        performance:
+          response_time: "2s"
+        security:
+          authentication_required: true
+          encryption: "TLS"
+      glossary_terms: ["User", "Authentication", "Credentials"]
+      assumptions:
+        - "User has valid account"
+        - "Network connectivity is available"
+      risks:
+        - description: "Brute force attacks"
+          probability: "medium"
+          impact: "high"
+          mitigation: "Implement rate limiting and account lockout"
+      traceability:
+        source_documents: ["BRD-001", "User Story US-123"]
+        design_refs: ["DES-AUTH-001"]
+        task_refs: ["JIRA-456", "JIRA-457"]
+        test_refs: ["TC-AUTH-001", "TC-AUTH-002"]
+        code_refs:
+          - file: "src/auth/login.ts"
+            line_start: 45
+            line_end: 120
+            function: "authenticateUser"
+            commit: "abc123def"
+      change_history:
+        - version: "1.0.0"
+          date: "2024-01-15"
+          author: "John Doe"
+          change_type: "created"
+          description: "Initial requirement creation"
+      notes: "Consider implementing SSO in future phase"
